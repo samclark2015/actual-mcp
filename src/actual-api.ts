@@ -38,11 +38,20 @@ export async function initActualApi(): Promise<void> {
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
-    await api.init({
+
+    // Support both session token (for SSO) and password authentication
+    const initConfig: any = {
       dataDir,
       serverURL: process.env.ACTUAL_SERVER_URL,
-      password: process.env.ACTUAL_PASSWORD,
-    });
+    };
+
+    if (process.env.ACTUAL_SESSION_TOKEN) {
+      initConfig.sessionToken = process.env.ACTUAL_SESSION_TOKEN;
+    } else if (process.env.ACTUAL_PASSWORD) {
+      initConfig.password = process.env.ACTUAL_PASSWORD;
+    }
+
+    await api.init(initConfig);
 
     const budgets: BudgetFile[] = await api.getBudgets();
     if (!budgets || budgets.length === 0) {
